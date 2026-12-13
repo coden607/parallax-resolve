@@ -97,7 +97,7 @@ export default function SensorLab() {
     ];
     for (const spec of sensorSpecs) {
       try {
-        const Constructor = (window as SensorWindow)[spec.name] as (new (options?: { frequency: number }) => GenericSensorLike) | undefined;
+        const Constructor = (window as unknown as SensorWindow)[spec.name] as (new (options?: { frequency: number }) => GenericSensorLike) | undefined;
         if (!Constructor) continue;
         const sensor = new Constructor({ frequency: 5 });
         sensor.addEventListener('reading', () => {
