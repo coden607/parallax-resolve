@@ -64,7 +64,7 @@ export default function SensorLab() {
   async function start() {
     if (active) return;
     setSamples([]); setBaseline([]); latest.current = emptySample();
-    let motionOn = false, micOn = false, genericOn = false;
+    let motionOn = false, micOn = false, genericOn = false, ambientOn = false;
     try {
       if (typeof DeviceMotionEvent === 'undefined') throw new Error('Device motion is not exposed by this browser.');
       const ev = DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
@@ -105,9 +105,10 @@ export default function SensorLab() {
           if (value !== null && Number.isFinite(value)) latest.current[spec.field] = value;
         });
         sensor.start(); genericSensors.current.push(sensor); genericOn = true;
+        if (spec.name === 'AmbientLightSensor') ambientOn = true;
       } catch { /* Unsupported, blocked or permission denied: continue with other sensors. */ }
     }
-    setLight(genericSensors.current.some((_, i) => sensorSpecs[i]?.name === 'AmbientLightSensor'));
+    setLight(ambientOn);
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone capture is unavailable in this browser.');
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
