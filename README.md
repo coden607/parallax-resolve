@@ -103,4 +103,9 @@ Research informing the design:
 - *Advancements and Challenges in Video-Based Deception Detection: A Systematic Literature Review of Datasets, Modalities, and Methods* (2025), IEEE Access. https://doi.org/10.1109/ACCESS.2025.3533545
 - *Deception Detection Technologies: Current Advances and Forensic Challenges* (2026), Forensic Sciences. https://doi.org/10.3390/forensicsci6040094
 
-These studies explore controlled or dataset-specific classification. Their reported results are not transferable accuracy guarantees for this app or ordinary relationship conversations.
+Additional phone-camera pulse research:
+- Shahmirzadi et al. (2026), *Remote photoplethysmography for camera-based vital sign estimation: A systematic literature review, challenges and deployment guidelines*, Array. https://doi.org/10.1016/j.array.2026.100969
+- *Passive heart-rate monitoring during smartphone use in everyday life* (2026), Nature. https://doi.org/10.1038/s41586-026-10507-6
+- Acharya et al. (2025), *The reliability of remote photoplethysmography under low illumination and elevated heart rates*, npj Digital Medicine. https://doi.org/10.1038/s41746-025-02192-y
+
+The 2026 camera-based heart-rate work uses large, specifically trained and validated models; it is not evidence that a simple browser camera algorithm will be accurate. Camera PPG is therefore not presented as a live pulse measurement in this prototype. These studies explore controlled or dataset-specific methods. Their reported results are not transferable accuracy guarantees for this app or ordinary relationship conversations.
