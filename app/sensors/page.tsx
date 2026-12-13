@@ -3,18 +3,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fuseSignals, type SensorSample } from '@/lib/sensor-fusion';
 
 type MotionEventWithData = DeviceMotionEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
-type LightSensorLike = {
-  illuminance: number | null;
-  start: () => void;
-  stop: () => void;
+type GenericSensorLike = {
+  x?: number; y?: number; z?: number; illuminance?: number | null; pressure?: number | null;
+  start: () => void; stop: () => void;
   addEventListener: (name: string, fn: () => void) => void;
-  removeEventListener: (name: string, fn: () => void) => void;
 };
-type SensorWindow = Window & { AmbientLightSensor?: new () => LightSensorLike };
+type SensorWindow = Window & Record<string, unknown>;
 
 const emptySample = (): SensorSample => ({
   at: Date.now(), motion: null, rotation: null, voiceEnergy: null,
-  voiceZcr: null, ambientLight: null, heartRate: null, hrv: null, eda: null,
+  voiceZcr: null, ambientLight: null, magneticField: null, airPressure: null,
+  heartRate: null, hrv: null, eda: null,
 });
 export default function SensorLab() {
   const [motion, setMotion] = useState(false);
@@ -30,7 +29,7 @@ export default function SensorLab() {
   const raf = useRef<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const motionHandler = useRef<((e: DeviceMotionEvent) => void) | null>(null);
-  const lightSensor = useRef<LightSensorLike | null>(null);
+  const genericSensors = useRef<GenericSensorLike[]>([]);
   const result = useMemo(() => fuseSignals(samples, baseline), [samples, baseline]);
 
   function appendSample() {
@@ -45,10 +44,8 @@ export default function SensorLab() {
     stream.current = null;
     if (motionHandler.current) window.removeEventListener('devicemotion', motionHandler.current);
     motionHandler.current = null;
-    if (lightSensor.current) {
-      try { lightSensor.current.stop(); } catch { /* already stopped */ }
-      lightSensor.current = null;
-    }
+    genericSensors.current.forEach((sensor) => { try { sensor.stop(); } catch { /* already stopped */ } });
+    genericSensors.current = [];
     const audio = ctx.current;
     ctx.current = null;
     if (audio && audio.state !== 'closed') void audio.close();
@@ -60,15 +57,16 @@ export default function SensorLab() {
     if (timer.current !== null) clearInterval(timer.current);
     stream.current?.getTracks().forEach((track) => track.stop());
     if (motionHandler.current) window.removeEventListener('devicemotion', motionHandler.current);
-    if (lightSensor.current) { try { lightSensor.current.stop(); } catch { /* no-op */ } }
+    genericSensors.current.forEach((sensor) => { try { sensor.stop(); } catch { /* no-op */ } });
     if (ctx.current && ctx.current.state !== 'closed') void ctx.current.close();
   }, []);
 
   async function start() {
     if (active) return;
     setSamples([]); setBaseline([]); latest.current = emptySample();
-    let motionOn = false, micOn = false, lightOn = false;
+    let motionOn = false, micOn = false, genericOn = false;
     try {
+      if (typeof DeviceMotionEvent === 'undefined') throw new Error('Device motion is not exposed by this browser.');
       const ev = DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<string> };
       if (typeof ev.requestPermission === 'function') {
         const permission = await ev.requestPermission();
@@ -90,16 +88,26 @@ export default function SensorLab() {
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Motion sensor unavailable.');
     }
-    try {
-      const Ambient = (window as SensorWindow).AmbientLightSensor;
-      if (Ambient) {
-        const sensor = new Ambient();
+    const sensorSpecs: { name: string; field: 'motion' | 'rotation' | 'magneticField' | 'airPressure' | 'ambientLight'; read: (sensor: GenericSensorLike) => number | null }[] = [
+      { name: 'Accelerometer', field: 'motion', read: (s) => s.x == null || s.y == null || s.z == null ? null : Math.min(100, Math.abs(Math.sqrt(s.x*s.x+s.y*s.y+s.z*s.z)-9.81)*8) },
+      { name: 'Gyroscope', field: 'rotation', read: (s) => s.x == null || s.y == null || s.z == null ? null : Math.min(100, Math.sqrt(s.x*s.x+s.y*s.y+s.z*s.z)*4) },
+      { name: 'Magnetometer', field: 'magneticField', read: (s) => s.x == null || s.y == null || s.z == null ? null : Math.sqrt(s.x*s.x+s.y*s.y+s.z*s.z) },
+      { name: 'PressureSensor', field: 'airPressure', read: (s) => typeof s.pressure === 'number' ? s.pressure : null },
+      { name: 'AmbientLightSensor', field: 'ambientLight', read: (s) => typeof s.illuminance === 'number' ? s.illuminance : null },
+    ];
+    for (const spec of sensorSpecs) {
+      try {
+        const Constructor = (window as SensorWindow)[spec.name] as (new (options?: { frequency: number }) => GenericSensorLike) | undefined;
+        if (!Constructor) continue;
+        const sensor = new Constructor({ frequency: 5 });
         sensor.addEventListener('reading', () => {
-          if (typeof sensor.illuminance === 'number') latest.current.ambientLight = sensor.illuminance;
+          const value = spec.read(sensor);
+          if (value !== null && Number.isFinite(value)) latest.current[spec.field] = value;
         });
-        sensor.start(); lightSensor.current = sensor; lightOn = true; setLight(true);
-      }
-    } catch { /* Browser or permission policy does not expose ambient light. */ }
+        sensor.start(); genericSensors.current.push(sensor); genericOn = true;
+      } catch { /* Unsupported, blocked or permission denied: continue with other sensors. */ }
+    }
+    setLight(genericSensors.current.some((_, i) => sensorSpecs[i]?.name === 'AmbientLightSensor'));
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone capture is unavailable in this browser.');
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -127,7 +135,7 @@ export default function SensorLab() {
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Microphone unavailable.');
     }
-    if (motionOn || micOn || lightOn) {
+    if (motionOn || micOn || genericOn) {
       setActive(true);
       timer.current = setInterval(appendSample, 250);
       setStatus('Session active. Audio is analyzed locally for amplitude and waveform features; raw audio is not recorded or uploaded.');
@@ -163,6 +171,7 @@ export default function SensorLab() {
       <div className="action-row">
         <span className="tag">Motion / gyro: {motion ? 'on' : 'off'}</span>
         <span className="tag">Microphone: {mic ? 'on' : 'off'}</span>
+        <span className="tag">Generic sensors: {genericSensors.current.length} active</span>
         <span className="tag">Ambient light: {light ? 'on' : 'unavailable'}</span>
         <span className="tag">Samples: {samples.length}</span>
         <span className="tag">Baseline: {baseline.length ? 'set' : 'not set'}</span>
@@ -199,7 +208,13 @@ export default function SensorLab() {
     <div className="card grid" style={{ marginTop: 18 }}>
       <h2>Accuracy and validation</h2>
       <p><b>Validated deception accuracy: Not established.</b></p>
-      <p className="muted">No accuracy percentage or ROC curve is shown because this application has no independently labeled, representative validation dataset. A valid evaluation needs preregistered ground truth, participant-independent train/test splits, sensitivity, specificity, balanced accuracy, calibration, confidence intervals and external replication. Signal deviation is not classification accuracy.</p>
+      <p className="muted">No accuracy percentage or ROC curve is plotted because this application has no independently labeled, representative validation dataset. A valid evaluation needs preregistered ground truth, participant-independent train/test splits, sensitivity, specificity, balanced accuracy, calibration, confidence intervals and external replication. Signal deviation is not classification accuracy.</p>
+      <svg viewBox="0 0 600 230" role="img" aria-label="Empty accuracy chart awaiting validated research data" style={{ width: '100%', height: 'auto' }}>
+        {[30, 70, 110, 150, 190].map((y, i) => <g key={y}><line x1="58" y1={y} x2="570" y2={y} stroke="currentColor" opacity=".18" /><text x="48" y={y + 4} textAnchor="end" fontSize="11" fill="currentColor">{100 - i * 25}%</text></g>)}
+        <line x1="58" y1="30" x2="58" y2="190" stroke="currentColor" /><line x1="58" y1="190" x2="570" y2="190" stroke="currentColor" />
+        <text x="314" y="218" textAnchor="middle" fontSize="12" fill="currentColor">Independent validation cohorts →</text>
+        <text x="314" y="105" textAnchor="middle" fontSize="15" fill="currentColor" opacity=".7">No validated accuracy data yet</text>
+      </svg>
     </div>
   </main>;
 }
