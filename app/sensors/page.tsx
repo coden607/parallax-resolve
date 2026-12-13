@@ -4,7 +4,7 @@ import {fuseSignals,type SensorSample} from '@/lib/sensor-fusion';
 type MotionEventWithData=DeviceMotionEvent & {requestPermission?:()=>Promise<'granted'|'denied'>};
 export default function SensorLab(){
  const [motion,setMotion]=useState(false),[mic,setMic]=useState(false),[samples,setSamples]=useState<SensorSample[]>([]),[status,setStatus]=useState('Sensors are off. Start a session to request permission.');
- const stream=useRef<MediaStream|null>(null),ctx=useRef<AudioContext|null>(null),raf=useRef<number|null>(null);
+ const stream=useRef<MediaStream|null>(null),ctx=useRef<AudioContext|null>(null),raf=useRef<number|null>(null),motionHandler=useRef<((e:DeviceMotionEvent)=>void)|null>(null);
  const result=useMemo(()=>fuseSignals(samples),[samples]);
  useEffect(()=>()=>{if(raf.current!==null)cancelAnimationFrame(raf.current);stream.current?.getTracks().forEach(t=>t.stop());void ctx.current?.close()},[]);
  async function start(){
@@ -12,7 +12,7 @@ export default function SensorLab(){
   try{
    const ev=DeviceMotionEvent as typeof DeviceMotionEvent & {requestPermission?:()=>Promise<string>};
    if(typeof ev.requestPermission==='function'){const p=await ev.requestPermission();if(p!=='granted')throw new Error('Motion permission was not granted.');}
-   window.addEventListener('devicemotion',onMotion);motionOn=true;setMotion(true);
+   motionHandler.current=(e:DeviceMotionEvent)=>{const a=e.accelerationIncludingGravity;if(!a)return;const magnitude=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);setSamples(old=>[...old,{at:Date.now(),motion:Math.min(100,Math.abs(magnitude-9.81)*8),voiceEnergy:null,heartRate:null,hrv:null,eda:null}].slice(-300));};window.addEventListener('devicemotion',motionHandler.current);motionOn=true;setMotion(true);
   }catch(e){setStatus(e instanceof Error?e.message:'Motion sensor unavailable.');}
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone capture is unavailable in this browser.');
@@ -25,9 +25,8 @@ export default function SensorLab(){
   if(motionOn||micOn)setStatus('Session active. Raw audio is processed locally for amplitude only; it is not recorded or uploaded.');
   else setStatus('No supported sensor permissions were granted.');
  }
- function onMotion(e:DeviceMotionEvent){const a=e.accelerationIncludingGravity;if(!a)return;const magnitude=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);append({at:Date.now(),motion:Math.min(100,Math.abs(magnitude-9.81)*8),voiceEnergy:null,heartRate:null,hrv:null,eda:null});}
  function append(s:SensorSample){setSamples(old=>[...old,s].slice(-300));}
- function stop(){if(raf.current!==null)cancelAnimationFrame(raf.current);raf.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;window.removeEventListener('devicemotion',onMotion);setMic(false);setMotion(false);setStatus('Session stopped. Samples remain only in this page until you leave.');}
+ function stop(){if(raf.current!==null)cancelAnimationFrame(raf.current);raf.current=null;stream.current?.getTracks().forEach(t=>t.stop());stream.current=null;if(motionHandler.current)window.removeEventListener('devicemotion',motionHandler.current);motionHandler.current=null;setMic(false);setMotion(false);setStatus('Session stopped. Samples remain only in this page until you leave.');}
  function clear(){stop();setSamples([]);setStatus('Session cleared.');}
  const chart=samples.slice(-60);
  return <main className="wrap"><span className="pill">Experimental · local processing</span><h1 style={{fontSize:'3rem'}}>Multimodal Signal Lab</h1><p className="muted">Explore sensor availability and within-session signal variation. This does not detect lies or determine credibility.</p>
