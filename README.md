@@ -15,7 +15,7 @@
 - Local-first saved analyses with search, tags, import/export and comparison
 - Relationship check-ins, journal, decision matrix, boundary builder and evidence ledger
 - Share-safe redaction and a neutral question bank
-- Experimental local sensor lab: device motion and microphone amplitude
+- Experimental local sensor lab: motion, rotation, microphone waveform features and ambient-light detection where supported
 
 **Tech stack:** Next.js (App Router), React, TypeScript, Tailwind CSS, Zod, OpenAI SDK via OpenRouter, Vercel
 
@@ -93,9 +93,9 @@ Secrets are excluded by `.gitignore`.
 
 ## Sensor research and validation
 
-The experimental Sensor Lab supports browser-accessible device motion and local microphone-amplitude sampling. It does not record or upload raw audio. Heart rate, HRV, electrodermal activity, eye tracking, and thermal data require compatible external devices or platform-specific APIs; they are not falsely represented as available on every phone.
+The experimental Android-first Sensor Lab detects browser capabilities at runtime and currently samples device acceleration/movement, rotation rate, microphone amplitude and waveform zero-crossing activity, plus ambient light where the browser exposes the Generic Sensor API. Audio is analyzed locally; raw audio is neither recorded nor uploaded. A session baseline supports robust, within-session deviation views. Heart rate, beat-to-beat HRV, electrodermal activity, skin temperature, blood oxygen, blood pressure, respiration belts, eye tracking and thermal data require compatible hardware, manufacturer APIs or separately validated methods; they are not falsely represented as available on every phone. Proximity sensors are generally not exposed to web pages.
 
-The fused activity index is exploratory and is **not a deception score**. The product intentionally reports no deception accuracy until a preregistered, consented, participant-independent validation dataset exists. Evaluation should report sensitivity, specificity, balanced accuracy, calibration, confidence intervals, subgroup performance, and external replication—not a single unqualified accuracy number.
+The baseline-relative response index is exploratory and **not a deception score**. It summarizes changes across available modalities only; the per-sensor readings and units remain visible to avoid treating unlike physical measurements as interchangeable. The product intentionally reports no deception accuracy until a preregistered, consented, participant-independent validation dataset exists. Evaluation should report sensitivity, specificity, balanced accuracy, calibration, confidence intervals, subgroup performance, and external replication—not a single unqualified accuracy number.
 
 Research informing the design:
 - Convertino, Talbot & Mazzoni (2024), *Psychophysiological indexes in the detection of deception: A systematic review*, Acta Psychologica. https://doi.org/10.1016/j.actpsy.2024.104618
