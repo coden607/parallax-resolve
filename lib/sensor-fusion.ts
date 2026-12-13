@@ -5,6 +5,8 @@ export type SensorSample = {
   voiceEnergy: number | null;
   voiceZcr: number | null;
   ambientLight: number | null;
+  magneticField: number | null;
+  airPressure: number | null;
   heartRate: number | null;
   hrv: number | null;
   eda: number | null;
@@ -48,6 +50,8 @@ export function fuseSignals(samples: SensorSample[], baseline: SensorSample[] = 
     { key: 'voiceEnergy', label: 'Voice amplitude', unit: 'relative 0–100', note: 'Microphone amplitude only. Room noise, distance and speaking volume are major confounds.' },
     { key: 'voiceZcr', label: 'Voice spectral activity proxy', unit: 'relative 0–100', note: 'Zero-crossing-rate proxy from microphone waveform; not validated emotion, stress or deception detection.' },
     { key: 'ambientLight', label: 'Ambient light', unit: 'lux', note: 'Environmental context only; helps flag changing recording conditions.' },
+    { key: 'magneticField', label: 'Magnetic field magnitude', unit: 'µT', note: 'Environmental/device-orientation context; nearby magnets and electronics affect readings.' },
+    { key: 'airPressure', label: 'Barometric pressure', unit: 'hPa', note: 'Environmental altitude/weather context, not a physiological measure.' },
     { key: 'heartRate', label: 'Heart rate', unit: 'bpm', note: 'Requires a compatible wearable or validated camera PPG; affected by activity, health, medication and emotion.' },
     { key: 'hrv', label: 'Heart-rate variability', unit: 'ms', note: 'Requires beat-to-beat intervals from a compatible sensor; sensitive to breathing, posture, sleep and activity.' },
     { key: 'eda', label: 'Electrodermal activity', unit: 'µS', note: 'Requires an external skin-contact sensor; phone browsers cannot measure skin conductance.' },
