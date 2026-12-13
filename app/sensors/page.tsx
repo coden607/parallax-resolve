@@ -204,7 +204,7 @@ export default function SensorLab() {
     <div className="card grid" style={{ marginTop: 18 }}>
       <h2>Not yet available from ordinary phone-browser APIs</h2>
       <p className="muted">Heart rate / pulse, beat-to-beat HRV, electrodermal activity (skin conductance), skin temperature, blood oxygen, blood pressure, respiration belts, eye tracking and thermal measurements require compatible hardware, manufacturer APIs or validated camera-based methods. Proximity sensors are generally not exposed to web pages. These will be integrated only where the device provides a documented, permissioned interface.</p>
-      <p className="muted">Potential response domains include autonomic activation (pulse, HRV, EDA), respiratory changes, vocal activity, movement and environmental context. These are nonspecific correlates—not reliable truth markers.</p>
+      <p className="muted">Potential response domains include autonomic activation (pulse, HRV, EDA), respiratory changes, vocal activity and movement. These are nonspecific correlates—not reliable truth markers. Environmental channels are retained as context and excluded from the response index. Camera-based pulse estimation is not enabled yet: current 2026 rPPG literature emphasizes model validation, motion/lighting controls and skin-tone generalizability; a simple green-channel demo would create unjustified confidence.</p>
     </div>
     <div className="card grid" style={{ marginTop: 18 }}>
       <h2>Accuracy and validation</h2>
