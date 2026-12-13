@@ -21,6 +21,7 @@ export type SensorSignal = {
   unit: string;
   quality: 'unavailable' | 'low' | 'moderate' | 'high';
   note: string;
+  category: 'response' | 'context';
 };
 export type FusionResult = {
   signals: SensorSignal[];
@@ -44,17 +45,18 @@ export function fuseSignals(samples: SensorSample[], baseline: SensorSample[] = 
     label: string;
     unit: string;
     note: string;
+    category: 'response' | 'context';
   }[] = [
-    { key: 'motion', label: 'Linear movement / acceleration', unit: 'activity 0–100', note: 'Movement, posture changes and device handling; not a stress marker.' },
-    { key: 'rotation', label: 'Rotation / orientation change', unit: 'activity 0–100', note: 'Phone rotation and handling; not a physiological response by itself.' },
-    { key: 'voiceEnergy', label: 'Voice amplitude', unit: 'relative 0–100', note: 'Microphone amplitude only. Room noise, distance and speaking volume are major confounds.' },
-    { key: 'voiceZcr', label: 'Voice spectral activity proxy', unit: 'relative 0–100', note: 'Zero-crossing-rate proxy from microphone waveform; not validated emotion, stress or deception detection.' },
-    { key: 'ambientLight', label: 'Ambient light', unit: 'lux', note: 'Environmental context only; helps flag changing recording conditions.' },
-    { key: 'magneticField', label: 'Magnetic field magnitude', unit: 'µT', note: 'Environmental/device-orientation context; nearby magnets and electronics affect readings.' },
-    { key: 'airPressure', label: 'Barometric pressure', unit: 'hPa', note: 'Environmental altitude/weather context, not a physiological measure.' },
-    { key: 'heartRate', label: 'Heart rate', unit: 'bpm', note: 'Requires a compatible wearable or validated camera PPG; affected by activity, health, medication and emotion.' },
-    { key: 'hrv', label: 'Heart-rate variability', unit: 'ms', note: 'Requires beat-to-beat intervals from a compatible sensor; sensitive to breathing, posture, sleep and activity.' },
-    { key: 'eda', label: 'Electrodermal activity', unit: 'µS', note: 'Requires an external skin-contact sensor; phone browsers cannot measure skin conductance.' },
+    { key: 'motion', label: 'Linear movement / acceleration', unit: 'activity 0–100', category: 'response', note: 'Behavioral activity, posture changes and device handling; not a stress marker.' },
+    { key: 'rotation', label: 'Rotation / orientation change', unit: 'activity 0–100', category: 'response', note: 'Behavioral phone rotation and handling; not a physiological response by itself.' },
+    { key: 'voiceEnergy', label: 'Voice amplitude', unit: 'relative 0–100', category: 'response', note: 'Microphone amplitude only. Room noise, distance and speaking volume are major confounds.' },
+    { key: 'voiceZcr', label: 'Voice spectral activity proxy', unit: 'relative 0–100', category: 'response', note: 'Zero-crossing-rate proxy from microphone waveform; not validated emotion, stress or deception detection.' },
+    { key: 'ambientLight', label: 'Ambient light', unit: 'lux', category: 'context', note: 'Environmental context only; helps flag changing recording conditions.' },
+    { key: 'magneticField', label: 'Magnetic field magnitude', unit: 'µT', category: 'context', note: 'Environmental/device-orientation context; nearby magnets and electronics affect readings.' },
+    { key: 'airPressure', label: 'Barometric pressure', unit: 'hPa', category: 'context', note: 'Environmental altitude/weather context, not a physiological measure.' },
+    { key: 'heartRate', label: 'Heart rate', unit: 'bpm', category: 'response', note: 'Requires a compatible wearable or validated camera PPG; affected by activity, health, medication and emotion.' },
+    { key: 'hrv', label: 'Heart-rate variability', unit: 'ms', category: 'response', note: 'Requires beat-to-beat intervals from a compatible sensor; sensitive to breathing, posture, sleep and activity.' },
+    { key: 'eda', label: 'Electrodermal activity', unit: 'µS', category: 'response', note: 'Requires an external skin-contact sensor; phone browsers cannot measure skin conductance.' },
   ];
   const signals = definitions.map((d) => {
     const values = latest.map((s) => s[d.key]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
@@ -66,10 +68,10 @@ export function fuseSignals(samples: SensorSample[], baseline: SensorSample[] = 
     const quality = !values.length ? 'unavailable' : values.length >= 40 ? 'high' : values.length >= 12 ? 'moderate' : 'low';
     return {
       key: d.key, label: d.label, available: values.length > 0, value,
-      baseline: base, deviation, unit: d.unit, quality, note: d.note,
+      baseline: base, deviation, unit: d.unit, quality, note: d.note, category: d.category,
     } satisfies SensorSignal;
   });
-  const deviations = signals.filter((s) => s.deviation !== null).map((s) => s.deviation as number);
+  const deviations = signals.filter((s) => s.category === 'response' && s.deviation !== null).map((s) => s.deviation as number);
   const available = signals.filter((s) => s.available).length;
   const coverage = Math.round((available / definitions.length) * 100);
   const responseIndex = deviations.length ? Math.round(deviations.reduce((a, b) => a + b, 0) / deviations.length) : null;
