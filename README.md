@@ -15,6 +15,7 @@
 - Local-first saved analyses with search, tags, import/export and comparison
 - Relationship check-ins, journal, decision matrix, boundary builder and evidence ledger
 - Share-safe redaction and a neutral question bank
+- Experimental local sensor lab: device motion and microphone amplitude
 
 **Tech stack:** Next.js (App Router), React, TypeScript, Tailwind CSS, Zod, OpenAI SDK via OpenRouter, Vercel
 
@@ -89,3 +90,17 @@ npm run build
 GitHub Actions runs those checks for pull requests and pushes to `main`. Vercel builds preview deployments for feature branches and production from `main`.
 
 Secrets are excluded by `.gitignore`.
+
+## Sensor research and validation
+
+The experimental Sensor Lab supports browser-accessible device motion and local microphone-amplitude sampling. It does not record or upload raw audio. Heart rate, HRV, electrodermal activity, eye tracking, and thermal data require compatible external devices or platform-specific APIs; they are not falsely represented as available on every phone.
+
+The fused activity index is exploratory and is **not a deception score**. The product intentionally reports no deception accuracy until a preregistered, consented, participant-independent validation dataset exists. Evaluation should report sensitivity, specificity, balanced accuracy, calibration, confidence intervals, subgroup performance, and external replication—not a single unqualified accuracy number.
+
+Research informing the design:
+- Convertino, Talbot & Mazzoni (2024), *Psychophysiological indexes in the detection of deception: A systematic review*, Acta Psychologica. https://doi.org/10.1016/j.actpsy.2024.104618
+- Joshi et al. (2025), *Multimodal machine learning for deception detection using behavioral and physiological data*, Scientific Reports. https://doi.org/10.1038/s41598-025-92399-6
+- *Advancements and Challenges in Video-Based Deception Detection: A Systematic Literature Review of Datasets, Modalities, and Methods* (2025), IEEE Access. https://doi.org/10.1109/ACCESS.2025.3533545
+- *Deception Detection Technologies: Current Advances and Forensic Challenges* (2026), Forensic Sciences. https://doi.org/10.3390/forensicsci6040094
+
+These studies explore controlled or dataset-specific classification. Their reported results are not transferable accuracy guarantees for this app or ordinary relationship conversations.
