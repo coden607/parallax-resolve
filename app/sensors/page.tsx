@@ -8,7 +8,7 @@ export default function SensorLab(){
  const result=useMemo(()=>fuseSignals(samples),[samples]);
  useEffect(()=>()=>{if(raf.current!==null)cancelAnimationFrame(raf.current);stream.current?.getTracks().forEach(t=>t.stop());void ctx.current?.close()},[]);
  async function start(){
-  const now=Date.now();setSamples([]);let motionOn=false,micOn=false;
+  setSamples([]);let motionOn=false,micOn=false;
   try{
    const ev=DeviceMotionEvent as typeof DeviceMotionEvent & {requestPermission?:()=>Promise<string>};
    if(typeof ev.requestPermission==='function'){const p=await ev.requestPermission();if(p!=='granted')throw new Error('Motion permission was not granted.');}
