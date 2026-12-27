@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fuseSignals, type SensorSample } from '@/lib/sensor-fusion';
 
-type MotionEventWithData = DeviceMotionEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
 type GenericSensorLike = {
   x?: number; y?: number; z?: number; illuminance?: number | null; pressure?: number | null;
   start: () => void; stop: () => void;
@@ -19,6 +18,7 @@ export default function SensorLab() {
   const [motion, setMotion] = useState(false);
   const [mic, setMic] = useState(false);
   const [light, setLight] = useState(false);
+  const [genericCount, setGenericCount] = useState(0);
   const [active, setActive] = useState(false);
   const [samples, setSamples] = useState<SensorSample[]>([]);
   const [baseline, setBaseline] = useState<SensorSample[]>([]);
@@ -49,7 +49,7 @@ export default function SensorLab() {
     const audio = ctx.current;
     ctx.current = null;
     if (audio && audio.state !== 'closed') void audio.close();
-    setMic(false); setMotion(false); setLight(false); setActive(false);
+    setMic(false); setMotion(false); setLight(false); setGenericCount(0); setActive(false);
     setStatus('Session stopped. Samples remain in this page until cleared or you leave.');
   }
   useEffect(() => () => {
@@ -108,7 +108,7 @@ export default function SensorLab() {
         if (spec.name === 'AmbientLightSensor') ambientOn = true;
       } catch { /* Unsupported, blocked or permission denied: continue with other sensors. */ }
     }
-    setLight(ambientOn);
+    setLight(ambientOn); setGenericCount(genericSensors.current.length);
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone capture is unavailable in this browser.');
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -172,7 +172,7 @@ export default function SensorLab() {
       <div className="action-row">
         <span className="tag">Motion / gyro: {motion ? 'on' : 'off'}</span>
         <span className="tag">Microphone: {mic ? 'on' : 'off'}</span>
-        <span className="tag">Generic sensors: {genericSensors.current.length} active</span>
+        <span className="tag">Generic sensors: {genericCount} active</span>
         <span className="tag">Ambient light: {light ? 'on' : 'unavailable'}</span>
         <span className="tag">Samples: {samples.length}</span>
         <span className="tag">Baseline: {baseline.length ? 'set' : 'not set'}</span>
